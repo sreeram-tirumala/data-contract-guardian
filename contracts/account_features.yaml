@@ -19,12 +19,14 @@ columns:
     nullable: false
     min: 0
     max: 98
+    drift_check: true
 
   debt_ratio:
     dtype: float
     nullable: false
     min: 0
     max: 5          # values >5 are data-entry errors (income/debt amounts swapped)
+    drift_check: true
 
   monthly_income:
     dtype: float

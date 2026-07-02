@@ -63,18 +63,25 @@ def make_batch(scenario, n=3_000):
 
     if scenario == "income_shock":
         batch = batch.copy()
-        # Recession: income contracts 40%
+        # Income drops 40%; debt obligations stay fixed → ratio rises
         batch["monthly_income"] = batch["monthly_income"] * 0.6
-        # 30% of borrowers see delinquency spike (~3x)
-        spike = RNG.random(len(batch)) < 0.30
-        spike_n = int(spike.sum())
-        if spike_n > 0:
-            batch.loc[spike, "past_due_30_59"] = np.clip(
-                batch.loc[spike, "past_due_30_59"].values * 3 + RNG.integers(0, 5, spike_n),
+        batch["debt_ratio"] = (batch["debt_ratio"] * 1.8).clip(upper=5)
+        # People rely more on revolving credit when income falls
+        batch["revolving_utilization"] = (batch["revolving_utilization"] * 1.5).clip(upper=1.5)
+        # 30% of borrowers become newly delinquent on 30-59 day bucket
+        spike30 = RNG.random(len(batch)) < 0.30
+        spike30_n = int(spike30.sum())
+        if spike30_n > 0:
+            batch.loc[spike30, "past_due_30_59"] = np.clip(
+                batch.loc[spike30, "past_due_30_59"].values + RNG.integers(1, 7, spike30_n),
                 0, 98
             ).astype(int)
-            batch.loc[spike, "times_90_days_late"] = np.clip(
-                batch.loc[spike, "times_90_days_late"].values * 3 + RNG.integers(0, 3, spike_n),
+        # 15% escalate to 90-day delinquency
+        spike90 = RNG.random(len(batch)) < 0.15
+        spike90_n = int(spike90.sum())
+        if spike90_n > 0:
+            batch.loc[spike90, "times_90_days_late"] = np.clip(
+                batch.loc[spike90, "times_90_days_late"].values + RNG.integers(1, 5, spike90_n),
                 0, 98
             ).astype(int)
         return batch

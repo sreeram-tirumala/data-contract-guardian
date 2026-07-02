@@ -1,5 +1,5 @@
 """
-FastAPI backend — replaces app.py (Streamlit).
+FastAPI backend.
 All validation logic stays in src/; this file only exposes it over HTTP.
 
 Run:  uvicorn api:app --reload
@@ -11,7 +11,10 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from src.db import write_table, read_table, table_exists
+from src.db import (
+    write_table, read_table, table_exists,
+    init_history_table, next_run_id, append_history, read_history,
+)
 from src.generate_data import build_reference_table, make_batch
 from src.contract_engine import load_contract, validate
 from src.llm_explain import explain
@@ -22,6 +25,7 @@ VALID_SCENARIOS = {"healthy", "income_shock", "pipeline_bug"}
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    init_history_table()
     if not table_exists("reference"):
         build_reference_table()
     yield
@@ -71,6 +75,17 @@ def get_contract():
     return load_contract(CONTRACT_PATH)
 
 
+@app.get("/api/history")
+def get_history():
+    rows = read_history()
+    return {
+        "runs": [
+            {**r, "run_at": str(r["run_at"]), "psi": float(r["psi"])}
+            for r in rows
+        ]
+    }
+
+
 class ValidateRequest(BaseModel):
     scenario: str
 
@@ -89,8 +104,23 @@ def run_validate(body: ValidateRequest):
     result = validate(batch, contract, reference)
     note = explain(result, contract["table"])
 
+    # Sampled distributions for violin plots (drift-checked columns only)
+    distributions = {}
+    for col, spec in contract["columns"].items():
+        if spec.get("drift_check") and col in batch.columns:
+            ref_col = reference[col].dropna()
+            ref_sample = ref_col.sample(min(500, len(ref_col)), random_state=42).tolist()
+            inc_vals = batch[col].dropna().tolist()
+            distributions[col] = {"reference": ref_sample, "incoming": inc_vals}
+
+    # Persist to validation history
+    run_id = next_run_id()
+    append_history(run_id, body.scenario, result["gate_passed"], result["drift"])
+
     return {
         "result": result,
         "ai_note": note,
         "sample": _to_records(batch, 10),
+        "batch_size": len(batch),
+        "distributions": distributions,
     }

@@ -1,3 +1,7 @@
+import SankeyChart from './charts/SankeyChart'
+import RadarChart from './charts/RadarChart'
+import ViolinChart from './charts/ViolinChart'
+
 function AiNote({ note }) {
   const lines = note.trim().split('\n')
   const elements = []
@@ -39,8 +43,10 @@ function AiNote({ note }) {
 }
 
 export default function ValidationResults({ data }) {
-  const { result, ai_note, sample } = data
+  const { result, ai_note, sample, batch_size, distributions } = data
   const sampleCols = sample.length > 0 ? Object.keys(sample[0]) : []
+  const hasDrift = Object.keys(result.drift).length >= 3
+  const hasDistributions = distributions && Object.keys(distributions).length > 0
 
   return (
     <>
@@ -49,7 +55,6 @@ export default function ValidationResults({ data }) {
         <p className="section-title">Validation Results</p>
         <div className="results-grid">
 
-          {/* Hard gate */}
           <div className="result-card">
             <h4>Hard Gate — Schema / Type / Range</h4>
             <div className={`verdict ${result.gate_passed ? 'pass' : 'fail'}`}>
@@ -81,7 +86,6 @@ export default function ValidationResults({ data }) {
             )}
           </div>
 
-          {/* Drift */}
           <div className="result-card">
             <h4>Distribution Drift — PSI vs Training</h4>
             {Object.keys(result.drift).length === 0 ? (
@@ -98,6 +102,34 @@ export default function ValidationResults({ data }) {
           </div>
         </div>
       </section>
+
+      {/* Sankey — pipeline flow */}
+      <section>
+        <p className="section-title">Validation Pipeline Flow</p>
+        <div className="result-card" style={{ padding: '0.5rem' }}>
+          <SankeyChart result={result} batchSize={batch_size} />
+        </div>
+      </section>
+
+      {/* Radar — PSI per feature */}
+      {hasDrift && (
+        <section>
+          <p className="section-title">PSI Drift Radar</p>
+          <div className="result-card" style={{ padding: '0.5rem', maxWidth: 520 }}>
+            <RadarChart drift={result.drift} />
+          </div>
+        </section>
+      )}
+
+      {/* Violin — distribution comparison */}
+      {hasDistributions && (
+        <section>
+          <p className="section-title">Feature Distribution Comparison</p>
+          <div className="result-card" style={{ padding: '0.5rem' }}>
+            <ViolinChart distributions={distributions} />
+          </div>
+        </section>
+      )}
 
       {/* AI note */}
       {ai_note && (
