@@ -1,0 +1,64 @@
+table: credit_features
+
+columns:
+  revolving_utilization:
+    dtype: float
+    nullable: false
+    min: 0
+    max: 1.5        # ratio of balance to credit limit; >1.5 signals a pipeline unit error
+    drift_check: true
+
+  age:
+    dtype: int
+    nullable: false
+    min: 18         # minimum legal age for credit
+    max: 110
+
+  past_due_30_59:
+    dtype: int
+    nullable: false
+    min: 0
+    max: 98
+
+  debt_ratio:
+    dtype: float
+    nullable: false
+    min: 0
+    max: 5          # values >5 are data-entry errors (income/debt amounts swapped)
+
+  monthly_income:
+    dtype: float
+    nullable: true  # ~20% of records have no income reported
+    min: 0
+    drift_check: true
+
+  open_credit_lines:
+    dtype: int
+    nullable: false
+    min: 0
+    max: 58
+
+  times_90_days_late:
+    dtype: int
+    nullable: false
+    min: 0
+    max: 98
+    drift_check: true
+
+  real_estate_loans:
+    dtype: int
+    nullable: false
+    min: 0
+    max: 54
+
+  past_due_60_89:
+    dtype: int
+    nullable: false
+    min: 0
+    max: 98
+
+  num_dependents:
+    dtype: float
+    nullable: true
+    min: 0
+    max: 20

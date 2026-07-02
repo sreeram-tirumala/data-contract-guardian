@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+*.duckdb
+.env
+.streamlit/secrets.toml
+.DS_Store
+data/
+frontend/node_modules/
+frontend/dist/
+.claude/

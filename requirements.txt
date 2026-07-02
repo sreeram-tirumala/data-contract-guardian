@@ -1,0 +1,8 @@
+duckdb==1.4.5
+pandas==2.3.3
+pandera==0.26.1
+numpy==2.0.2
+PyYAML==6.0.3
+anthropic==0.113.0
+fastapi==0.128.8
+uvicorn==0.39.0
