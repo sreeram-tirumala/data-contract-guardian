@@ -1,6 +1,5 @@
-import SankeyChart from './charts/SankeyChart'
-import RadarChart from './charts/RadarChart'
 import ViolinChart from './charts/ViolinChart'
+import PSIBarChart from './charts/PSIBarChart'
 
 function AiNote({ note }) {
   const lines = note.trim().split('\n')
@@ -20,7 +19,6 @@ function AiNote({ note }) {
   lines.forEach((line, i) => {
     const trimmed = line.trim()
     if (!trimmed) return
-
     if (trimmed.startsWith('- ')) {
       bullets.push(<li key={i} style={{ marginBottom: 3, lineHeight: 1.5 }}>{trimmed.slice(2)}</li>)
     } else {
@@ -45,7 +43,6 @@ function AiNote({ note }) {
 export default function ValidationResults({ data }) {
   const { result, ai_note, sample, batch_size, distributions } = data
   const sampleCols = sample.length > 0 ? Object.keys(sample[0]) : []
-  const hasDrift = Object.keys(result.drift).length >= 3
   const hasDistributions = distributions && Object.keys(distributions).length > 0
 
   return (
@@ -55,6 +52,7 @@ export default function ValidationResults({ data }) {
         <p className="section-title">Validation Results</p>
         <div className="results-grid">
 
+          {/* Hard gate */}
           <div className="result-card">
             <h4>Hard Gate — Schema / Type / Range</h4>
             <div className={`verdict ${result.gate_passed ? 'pass' : 'fail'}`}>
@@ -86,42 +84,15 @@ export default function ValidationResults({ data }) {
             )}
           </div>
 
+          {/* Drift — PSI bar chart */}
           <div className="result-card">
             <h4>Distribution Drift — PSI vs Training</h4>
-            {Object.keys(result.drift).length === 0 ? (
-              <p style={{ fontSize: 12, color: '#888' }}>No drift checks configured in this contract.</p>
-            ) : (
-              Object.entries(result.drift).map(([col, d]) => (
-                <div key={col} className={`drift-row ${d.verdict === 'OK' ? 'ok' : 'warn'}`}>
-                  <strong>{col}</strong>
-                  <span>PSI = {d.psi}</span>
-                  <span className="drift-verdict">{d.verdict}</span>
-                </div>
-              ))
-            )}
+            <PSIBarChart drift={result.drift} />
           </div>
         </div>
       </section>
 
-      {/* Sankey — pipeline flow */}
-      <section>
-        <p className="section-title">Validation Pipeline Flow</p>
-        <div className="result-card" style={{ padding: '0.5rem' }}>
-          <SankeyChart result={result} batchSize={batch_size} />
-        </div>
-      </section>
-
-      {/* Radar — PSI per feature */}
-      {hasDrift && (
-        <section>
-          <p className="section-title">PSI Drift Radar</p>
-          <div className="result-card" style={{ padding: '0.5rem', maxWidth: 520 }}>
-            <RadarChart drift={result.drift} />
-          </div>
-        </section>
-      )}
-
-      {/* Violin — distribution comparison */}
+      {/* Violin — distribution shape comparison */}
       {hasDistributions && (
         <section>
           <p className="section-title">Feature Distribution Comparison</p>
